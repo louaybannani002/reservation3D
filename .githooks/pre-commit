@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+if command -v gitleaks >/dev/null 2>&1; then
+  exec gitleaks git --pre-commit --staged --redact --no-banner
+fi
+
+# Optional repository-local Windows installation; never tracked by Git.
+if [ -x .tools/gitleaks/gitleaks.exe ]; then
+  exec .tools/gitleaks/gitleaks.exe git --pre-commit --staged --redact --no-banner
+fi
+
+echo "Commit blocked: install gitleaks and ensure it is on PATH. See README.md." >&2
+exit 1

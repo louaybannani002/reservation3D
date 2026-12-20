@@ -6,6 +6,7 @@ This repository currently contains documentation and repository safeguards only.
 
 - [Project rules](AGENTS.md)
 - [Architecture](docs/architecture.md)
+- [Photographic design specification](docs/design-spec.md) and [reference photos](reference/)
 
 The planned stack is Vite, React, strict TypeScript, React Three Fiber/drei, Tailwind, and Supabase. Hosting uses only Netlify Free, Supabase Free, and GitHub Actions within free allowances, without a credit card.
 

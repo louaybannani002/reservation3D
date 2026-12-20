@@ -1,0 +1,2 @@
+-- Intentionally empty until the restaurant layout and seat inventory are approved.
+-- Future seat seeds must derive from packages/layout/restaurant-layout.json.

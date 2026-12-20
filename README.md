@@ -2,29 +2,67 @@
 
 A planned 3D seat reservation experience for L'Aromate in Sousse, Tunisia, with live occupancy and database-enforced prevention of double booking.
 
-This repository currently contains documentation and repository safeguards only. There is no application to run, no database migration, and no lint or test runner yet.
+The repository contains a web scaffold, local Supabase configuration, tests, and CI. The landing page does not connect to services. Restaurant geometry, authentication, and booking logic are not implemented yet.
 
 - [Project rules](AGENTS.md)
 - [Architecture](docs/architecture.md)
 - [Photographic design specification](docs/design-spec.md) and [reference photos](reference/)
 
-The planned stack is Vite, React, strict TypeScript, React Three Fiber/drei, Tailwind, and Supabase. Hosting uses only Netlify Free, Supabase Free, and GitHub Actions within free allowances, without a credit card.
+The stack is Vite, React, strict TypeScript, React Three Fiber/drei, Tailwind, and Supabase. The 3D and database client dependencies are installed but not imported into the landing page. Hosting uses only Netlify Free, Supabase Free, and GitHub Actions within free allowances, without a credit card.
 
 ## Local setup
 
-Install Git and [gitleaks](https://github.com/gitleaks/gitleaks#installing) version 8.30.1 or a compatible newer version on your PATH. Then run:
+Install Node 22.13+ within the Node 22 release line, npm 11.21.3, Git, Docker Desktop with Linux containers, and [gitleaks](https://github.com/gitleaks/gitleaks#installing) version 8.30.1 or a compatible newer version on your PATH. After selecting the Node version, use `npm install --global npm@11.21.3` if needed. Then run from the repository root:
 
 ```sh
 git config --local user.name louaybannani002
 git config --local user.email "YOUR_GIT_EMAIL"
-git config --local core.hooksPath .githooks
+npm ci
+npm run hooks:install
 gitleaks version
+npm run dev
 ```
 
-Use your globally configured Git email if present; otherwise choose your own email. The pre-commit hook scans staged changes, redacts findings, and blocks commits when gitleaks is missing or reports an error. Do not bypass it. Re-enable the hook on every fresh clone. A CI secret scan will be added in the CI task.
+Use your globally configured Git email if present; otherwise choose your own email. The pre-commit hook scans staged changes, redacts findings, and blocks commits when gitleaks is missing or reports an error. Do not bypass it. Re-enable the hook on every fresh clone. CI also scans repository history with gitleaks on every PR and push.
 
 On Windows, the hook also accepts a repository-local installation at `.tools/gitleaks/gitleaks.exe` (ignored by Git). Verify release downloads against the official checksum file before using them.
 
-No credentials are required now. `.env.example` lists future public browser configuration with placeholders; do not fill it with actual credentials. Before connecting services, wait for instructions listing exactly which values to obtain and where to put them. Never paste secrets into chat. Never put a privileged key or database password in `apps/web` or any `VITE_*` variable.
+Open http://127.0.0.1:5173. Stop the web server with Ctrl+C. No credentials or `.env` file are required for the landing page.
 
-The next task, only after explicit authorization, is to scaffold the agreed stack and lint/test tooling. Geometry and booking-policy details must be agreed before implementing them.
+## Local database
+
+The Supabase CLI initialized `supabase/config.toml`; npm pins the CLI for reproducibility. Its current installer does not require the older archive dependency. The reviewed esbuild install script is explicitly approved in `package.json`; other install scripts are not broadly allowed. npm 11 avoids a workspace peer-resolution failure encountered with npm 10. Run these from the repository root with Docker Desktop running:
+
+```sh
+npm run db:start
+npm run db:reset
+npm run db:test
+npm run db:stop
+```
+
+`db:start` is `supabase start` through the local CLI. The first start downloads Docker images and can take several minutes. Studio is available at http://127.0.0.1:54323. `db:reset` recreates only this project's local database and applies migrations and `seed.sql`; it deletes local data. Do not use it against valuable development data. `db:stop` preserves local data. No remote project login is needed. Do not expose the development stack to the public internet.
+
+There are no application tables or seat seeds yet. A database smoke test checks the supported Postgres version and guards against public tables without RLS; booking policies and concurrency tests belong with their future migrations. Keep Docker services stopped when not developing.
+
+## Configuration and checks
+
+The root `.env.example` lists `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_TURNSTILE_SITE_KEY`. Vite reads root `.env` files. These values are unused until service integration; do not copy real values into the example. Before that task, confirm the required credentials and ignored destination files. Public Supabase values come from local Studio/CLI status or hosted Project Settings > API; the public Turnstile site key comes from the widget dashboard. Never paste credentials into chat, and never put privileged keys or database passwords in `apps/web` or `VITE_*` variables. Turnstile is not loaded or verified by this scaffold.
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+Playwright starts the Vite server automatically unless it is already running. Its smoke test checks a direct SPA URL and Tailwind styling. The build checks that the entire compressed output stays below 3 MB, a conservative bound on the initial download. Reference photos are not bundled.
+
+GitHub Actions runs lint, typecheck, unit tests, a production build/budget check, and a secret scan on every PR and push. It uses standard Linux runners, cancels superseded runs, and does not deploy or require hosted credentials. Browser and database tests are local commands for this scaffold.
+
+## Static hosting and next step
+
+`netlify.toml` builds from the repository root with `npm run build` and publishes `apps/web/dist`, with an SPA fallback and security headers. Connect the repository to Netlify Free only in an authorized deployment task. The CSP allows the planned Supabase/Turnstile origins; narrow the Supabase wildcard to the selected project at integration time. No deployment is performed by this scaffold.
+
+Next, only after authorization: agree the geometry and booking policies, then implement the layout or database migrations. `packages/layout/restaurant-layout.json` remains the future sole geometry source; no unapproved seat inventory has been created.

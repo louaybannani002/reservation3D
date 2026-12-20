@@ -20,7 +20,7 @@
 - Enable RLS on every application table, including tables used by Realtime. Deny access unless a policy explicitly permits it. Enforce booking mutations through authorized RPC functions.
 - Never ask for secrets in chat. Read secrets only from gitignored `.env` files; maintain `.env.example` with placeholders and explain which values the user must fill in.
 - Before any task requiring credentials, list exactly what is needed, where to obtain it, and which ignored file should contain it, then wait for confirmation. For Git push authentication, direct the user to local sign-in; never request a token in chat.
-- Never commit `.env` files, keys, tokens, or database passwords. Keep ignore rules and the gitleaks pre-commit scan enabled. Add a CI secret check in the later CI task. Never bypass a failed scan.
+- Never commit `.env` files, keys, tokens, or database passwords. Keep ignore rules, the gitleaks pre-commit scan, and the CI history scan enabled. Never bypass a failed scan.
 - The `service_role` key and database password must never appear in `apps/web`, browser bundles, or any `VITE_*` variable. Only anon/publishable keys and public site keys may be exposed as keys there.
 - Privileged database functions must validate identity and permissions, use a fixed safe search path, qualify objects, and restrict execution grants. Clients cannot choose an owner identity or write occupancy directly.
 

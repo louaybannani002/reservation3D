@@ -4,13 +4,13 @@
 
 A browser-based 3D walkthrough of L'Aromate in Sousse, Tunisia lets guests select a seat for a date/time interval. Other guests see occupied seats through Realtime. Postgres prevents double booking even with stale displays, concurrent requests, retries, or interrupted connections.
 
-This document describes the intended design. No application, schema, migrations, deployment, or CI pipeline is implemented yet. Actual geometry, opening hours, booking durations, hold lifetime, and cancellation policy must be agreed before their implementation.
+This document describes the intended booking design. A static web scaffold, local Supabase configuration, and CI checks now exist. Application tables, booking migrations, service integration, and deployment are not implemented yet. Actual geometry, opening hours, booking durations, hold lifetime, and cancellation policy must be agreed before their implementation.
 
 ## Deployment and boundaries
 
 Netlify serves the static Vite/React/strict TypeScript app. React Three Fiber/drei renders the scene and Tailwind styles the interface. The browser connects directly to Supabase Auth, authorized database RPCs, and Realtime. No application server, Netlify Functions, Redis, or paid service is needed.
 
-Supabase Free provides Postgres 15+, Auth, and Realtime. GitHub Actions will run checks and migrations using the Supabase CLI, with deployment restricted to reviewed changes on `main`. No hosted credentials are needed for this documentation task. Prefer an authentication method that does not require a paid email or SMS provider; choose and document the method before implementing Auth.
+Supabase Free provides Postgres 15+, Auth, and Realtime. GitHub Actions runs scaffold checks; migration/deployment automation is deferred and must restrict hosted changes to reviewed commits on `main`. The pinned Supabase CLI v2 maintains the requested TOML configuration and runs the local Docker stack. No hosted credentials are needed for the scaffold. Prefer an authentication method that does not require a paid email or SMS provider; choose and document the method before implementing Auth.
 
 `packages/layout/restaurant-layout.json` will define geometry and stable seat IDs. Both scene data and database seat seeds derive from this file. Never invent dimensions or duplicate geometry in database migrations. An operational `seats` catalog stores identifiers and bookability, not a competing geometric model. Retiring a seat preserves existing booking references.
 
@@ -56,7 +56,7 @@ If Realtime disconnects, show that availability may be stale. If the database is
 
 Browser configuration contains only the Supabase URL and anon/publishable key. Authorization comes from authenticated sessions, RLS, grants, and database checks, not from hiding public keys. Privileged RPCs check `auth.uid()`, use a fixed safe search path and qualified object references, and have minimal execution grants. Enforce hold limits in the database to limit inventory abuse.
 
-Secrets belong only in ignored `.env` files. Never place `service_role` credentials or database passwords under `apps/web` or in `VITE_*` variables. `.env.example` documents placeholders only. Before a credential-dependent task, list the exact required values, their dashboard locations, and ignored destination files, then wait for confirmation. Git authentication happens through local sign-in, never through chat. The pre-commit gitleaks hook blocks detected secrets; a CI scan is deferred to the CI task.
+Secrets belong only in ignored `.env` files. Never place `service_role` credentials or database passwords under `apps/web` or in `VITE_*` variables. `.env.example` documents placeholders only. Before a credential-dependent task, list the exact required values, their dashboard locations, and ignored destination files, then wait for confirmation. Git authentication happens through local sign-in, never through chat. The pre-commit gitleaks hook and CI history scan block detected secrets.
 
 ## Free-tier operation and validation
 

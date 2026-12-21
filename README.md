@@ -2,14 +2,15 @@
 
 A planned 3D seat reservation experience for L'Aromate in Sousse, Tunisia, with live occupancy and database-enforced prevention of double booking.
 
-The repository contains a web scaffold, a database schema with occupancy constraints and RLS, authenticated booking RPCs, an estimated layout seed, tests, and CI. The landing page does not connect to services. Authentication UI and the rendered walkthrough are not implemented yet.
+The repository contains email sign-in, session-protected seat availability, a typed Supabase API layer, Realtime synchronization, database constraints and RLS, booking RPCs, an estimated layout seed, tests, and CI. The rendered walkthrough and booking controls are not implemented yet.
 
 - [Project rules](AGENTS.md)
 - [Architecture](docs/architecture.md)
 - [Booking RPC contract](docs/rpc-api.md)
+- [Auth, Realtime, and cloud migration setup](docs/cloud-setup.md)
 - [Photographic design specification](docs/design-spec.md) and [reference photos](reference/)
 
-The stack is Vite, React, strict TypeScript, React Three Fiber/drei, Tailwind, and Supabase. The 3D and database client dependencies are installed but not imported into the landing page. Hosting uses only Netlify Free, Supabase Free, and GitHub Actions within free allowances, without a credit card.
+The stack is Vite, React, strict TypeScript, React Three Fiber/drei, Tailwind, and Supabase. The 3D dependencies are installed but not imported yet. Hosting uses only Netlify Free, Supabase Free, and GitHub Actions within free allowances, without a credit card.
 
 ## Local setup
 
@@ -49,7 +50,7 @@ Reset installs profiles, inventory, settings, reservations, holds, public occupa
 
 ## Configuration and checks
 
-The root `.env.example` lists `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_TURNSTILE_SITE_KEY`. Vite reads root `.env` files. These values are unused until service integration; do not copy real values into the example. Before that task, confirm the required credentials and ignored destination files. Public Supabase values come from local Studio/CLI status or hosted Project Settings > API; the public Turnstile site key comes from the widget dashboard. Never paste credentials into chat, and never put privileged keys or database passwords in `apps/web` or `VITE_*` variables. Turnstile is not loaded or verified by this scaffold.
+Copy the root `.env.example` to `apps/web/.env.local` without overwriting existing credentials. Vite reads environment files from `apps/web`. Set the public Supabase URL and anon/publishable key there. Turnstile is optional behind `VITE_TURNSTILE_ENABLED`; enabling it also requires the public site key and Supabase's server-side CAPTCHA configuration. Never paste credentials into chat or put privileged keys or database passwords in `apps/web` or `VITE_*` variables. See [cloud setup](docs/cloud-setup.md) for exact migrations, credential locations, redirect URLs and the built-in hosted email sender's team-only limits. No hosted migration has been applied by this task.
 
 ```sh
 npm run lint
@@ -58,9 +59,11 @@ npm test
 npm run build
 npx playwright install chromium
 npm run test:e2e
+npm run db:types
+npm run test:integration
 ```
 
-Playwright starts the Vite server automatically unless it is already running. Its smoke test checks a direct SPA URL and Tailwind styling. The build checks that the entire compressed output stays below 3 MB, a conservative bound on the initial download. Reference photos are not bundled.
+Playwright starts the Vite server automatically unless it is already running. Its smoke test checks a direct SPA URL and Tailwind styling. Type generation and integration tests require the running, migrated local Docker database; the two-client test verifies hold propagation within two seconds without using cloud credentials. The build checks that the entire compressed output stays below 3 MB, a conservative bound on the initial download. Reference photos are not bundled.
 
 GitHub Actions runs lint, typecheck, unit tests, a production build/budget check, and a secret scan on every PR and push. It uses standard Linux runners, cancels superseded runs, and does not deploy or require hosted credentials. Browser and database tests are local commands for this scaffold.
 
@@ -68,4 +71,4 @@ GitHub Actions runs lint, typecheck, unit tests, a production build/budget check
 
 `netlify.toml` builds from the repository root with `npm run build` and publishes `apps/web/dist`, with an SPA fallback and security headers. Connect the repository to Netlify Free only in an authorized deployment task. The CSP allows the planned Supabase/Turnstile origins; narrow the Supabase wildcard to the selected project at integration time. No deployment is performed by this scaffold.
 
-Next, only after authorization: connect authentication and the booking interface to the RPCs, checking both transport errors and the returned `ok` field. Confirm opening hours, slot/cancellation policies and actual inventory before enabling production bookings. The current JSON and seed remain explicitly estimated development fixtures.
+Next, only after confirmation: apply the reviewed cloud migrations and configure Auth redirects/templates. The booking UI and 3D walkthrough require a separate task. Confirm opening hours, slot/cancellation policies and actual inventory before enabling production bookings. The current JSON and seed remain explicitly estimated development fixtures.

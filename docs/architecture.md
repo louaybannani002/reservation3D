@@ -4,7 +4,7 @@
 
 Netlify serves the static Vite/React/strict TypeScript app. The browser will connect directly to Supabase Auth, authorized Postgres RPCs, and Realtime. React Three Fiber/drei and Tailwind are installed. No application server, Redis, paid add-on, or hosted deployment is required for this task.
 
-The schema, estimated local layout seed, expiry job, RLS, occupancy triggers, and authenticated booking RPCs are implemented. Authentication UI and the walkthrough are future tasks. API clients mutate booking sources only through the five narrowly granted functions documented in [the RPC contract](rpc-api.md); direct table writes remain revoked.
+The schema, estimated local layout seed, expiry job, RLS, occupancy triggers, authenticated booking RPCs, email sign-in and session-protected availability are implemented. The walkthrough and booking controls are future tasks. A generated-type Supabase client calls the API wrappers; direct table writes remain revoked. See [the RPC contract](rpc-api.md) and [Auth/Realtime setup](cloud-setup.md).
 
 Use Netlify Free, Supabase Free (Postgres 15+), and standard GitHub Actions runners within their free allowances, without a credit card. The local Docker database uses Postgres 17. CI runs lint, typecheck, unit tests, seed consistency, the build budget check, and gitleaks. Database and independent-session concurrency tests run locally with `npm run db:test` after `npm run db:reset`.
 

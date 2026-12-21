@@ -120,8 +120,7 @@ insert into public.holds(user_id,seat_id,period) values
   ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000114','[2030-01-02 18:00+00,2030-01-02 19:00+00)');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
-insert into public.profiles(id,name) values ('20000000-0000-4000-8000-000000000001','Test user');
-select is((select count(*) from public.profiles),1::bigint,'user can create and read own profile');
+select is((select count(*) from public.profiles),1::bigint,'user can read own automatically created profile');
 select is((select count(*) from public.reservations where user_id<>auth.uid()),0::bigint,'RLS hides other users reservations');
 select ok(exists(select 1 from public.reservations where user_id=auth.uid()),'RLS permits own reservations');
 select is((select count(*) from public.holds),1::bigint,'RLS hides another user hold');
@@ -134,7 +133,7 @@ select throws_ok($sql$delete from public.holds$sql$,'42501',null,'direct hold de
 select throws_ok($sql$delete from public.seat_status$sql$,'42501',null,'clients cannot forge occupancy');
 select throws_ok($sql$select private.expire_holds()$sql$,'42501',null,'internal cleanup is not a public RPC');
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',true);
-select is((select count(*) from public.profiles),0::bigint,'RLS hides another user profile');
+select is((select count(*) from public.profiles where id<>auth.uid()),0::bigint,'RLS hides another user profile');
 reset role;
 set local role anon;
 select ok(exists(select 1 from public.seat_status),'anon reads public occupancy');

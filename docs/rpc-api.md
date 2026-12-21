@@ -80,4 +80,4 @@ if (!data.ok) {
 return data.holds
 ```
 
-No UI integration or hosted credentials are added in this task. Run `npm run db:reset` on the disposable local database, then `npm run db:test`. The latter includes 20-session hold and confirmation races, concurrent idempotent replays, concurrent user quota checks, and a concurrent rate-limit burst. Tests restore the disabled configuration and remove their temporary users and bookings.
+The typed client wrappers in `apps/web/src/api` validate responses and map errors to safe display messages. The availability view uses Auth and Realtime; booking controls remain a separate task. Run `npm run db:reset` on the disposable local database, then `npm run db:test`. The latter includes 20-session hold and confirmation races, concurrent idempotent replays, concurrent user quota checks, and a concurrent rate-limit burst. Tests restore the disabled configuration and remove their temporary users and bookings. `npm run test:integration` additionally checks live two-client propagation; see [cloud setup](cloud-setup.md).

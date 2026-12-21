@@ -1,4 +1,20 @@
+import { useState } from 'react'
+import { supabase } from './lib/supabase'
+import { useSession } from './auth/useSession'
+import Login from './auth/Login'
+import AvailabilityView from './AvailabilityView'
+
 export default function App() {
+  const auth = useSession(supabase)
+  const [signOutError, setSignOutError] = useState('')
+  const protectedRoute = ['/reservations', '/auth/callback', '/login'].includes(window.location.pathname)
+  async function signOut() {
+    setSignOutError('')
+    try {
+      const result = await supabase?.auth.signOut({ scope: 'local' })
+      if (result?.error) setSignOutError('Could not sign out. Please try again.')
+    } catch { setSignOutError('Could not sign out. Please try again.') }
+  }
   return (
     <main className="grid min-h-screen place-items-center bg-stone-100 px-6 text-stone-900">
       <section aria-labelledby="welcome-title" className="max-w-xl border-t-4 border-teal-900 py-12">
@@ -8,6 +24,13 @@ export default function App() {
         <p className="mt-3 leading-relaxed text-stone-600">
           Our restaurant walkthrough and online seat reservations are coming soon.
         </p>
+        {!protectedRoute && <a className="mt-6 inline-block underline" href="/reservations">View seat availability</a>}
+        {protectedRoute && !supabase && <p className="mt-6" role="status">Online sign-in is not available yet.</p>}
+        {protectedRoute && supabase && (auth.loading ? <p role="status">Checking your session…</p> : auth.session ? <>
+          <button className="mt-6 rounded border p-2" onClick={() => { void signOut() }}>Sign out</button>
+          <AvailabilityView key={auth.session.user.id} client={supabase} />
+        </> : <Login client={supabase} />)}
+        {(auth.error || signOutError) && <p role="alert">{auth.error || signOutError}</p>}
       </section>
     </main>
   )

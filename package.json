@@ -21,6 +21,8 @@
     "typecheck": "npm run typecheck --workspace @laromate/web",
     "test": "node --test scripts/*.test.mjs && npm run test --workspace @laromate/web",
     "test:e2e": "npm run test:e2e --workspace @laromate/web",
+    "test:integration": "node scripts/local-test-env.mjs && npm run test:integration --workspace @laromate/web",
+    "db:types": "node scripts/generate-db-types.mjs",
     "layout:seed": "node scripts/generate-seed.mjs",
     "layout:check": "node scripts/generate-seed.mjs --check",
     "db:start": "npm run layout:seed && supabase start",

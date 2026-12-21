@@ -26,7 +26,7 @@
     "db:start": "npm run layout:seed && supabase start",
     "db:stop": "supabase stop",
     "db:reset": "npm run layout:seed && supabase db reset --local",
-    "db:test": "supabase test db && node --test supabase/tests/concurrency.mjs",
+    "db:test": "supabase test db && node --test supabase/tests/concurrency.mjs && node --test supabase/tests/rpc-concurrency.mjs",
     "hooks:install": "git config --local core.hooksPath .githooks"
   },
   "devDependencies": {

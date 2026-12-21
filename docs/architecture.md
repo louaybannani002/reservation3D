@@ -1,67 +1,82 @@
 # L'Aromate Reservations architecture
 
-## Scope
+## Deployment and current scope
 
-A browser-based 3D walkthrough of L'Aromate in Sousse, Tunisia lets guests select a seat for a date/time interval. Other guests see occupied seats through Realtime. Postgres prevents double booking even with stale displays, concurrent requests, retries, or interrupted connections.
+Netlify serves the static Vite/React/strict TypeScript app. The browser will connect directly to Supabase Auth, authorized Postgres RPCs, and Realtime. React Three Fiber/drei and Tailwind are installed. No application server, Redis, paid add-on, or hosted deployment is required for this task.
 
-This document describes the intended booking design. A static web scaffold, local Supabase configuration, and CI checks now exist. Application tables, booking migrations, service integration, and deployment are not implemented yet. Actual geometry, opening hours, booking durations, hold lifetime, and cancellation policy must be agreed before their implementation.
+The schema, estimated local layout seed, expiry job, RLS, and occupancy triggers are implemented. Booking RPCs, authentication UI, and the walkthrough are the next tasks, not part of this change. There is currently no browser-accessible booking mutation. Only the trusted database owner can write booking sources until narrowly granted RPCs exist.
 
-## Deployment and boundaries
+Use Netlify Free, Supabase Free (Postgres 15+), and standard GitHub Actions runners within their free allowances, without a credit card. The local Docker database uses Postgres 17. CI runs lint, typecheck, unit tests, seed consistency, the build budget check, and gitleaks. Database and independent-session concurrency tests run locally with `npm run db:test` after `npm run db:reset`.
 
-Netlify serves the static Vite/React/strict TypeScript app. React Three Fiber/drei renders the scene and Tailwind styles the interface. The browser connects directly to Supabase Auth, authorized database RPCs, and Realtime. No application server, Netlify Functions, Redis, or paid service is needed.
+## Geometry and local seed
 
-Supabase Free provides Postgres 15+, Auth, and Realtime. GitHub Actions runs scaffold checks; migration/deployment automation is deferred and must restrict hosted changes to reviewed commits on `main`. The pinned Supabase CLI v2 maintains the requested TOML configuration and runs the local Docker stack. No hosted credentials are needed for the scaffold. Prefer an authentication method that does not require a paid email or SMS provider; choose and document the method before implementing Auth.
+`packages/layout/restaurant-layout.json` is the single implemented geometry source. It contains tables, selectable seats, banquettes, bar, door, columns, and divider. Units are meters; rotations are radians around Y; X points right and negative Z points into the room. The file derives from the photographic design brief and explicitly declares `ESTIMATED` and `approvedForProduction: false`.
 
-`packages/layout/restaurant-layout.json` will define geometry and stable seat IDs. Both scene data and database seat seeds derive from this file. Never invent dimensions or duplicate geometry in database migrations. An operational `seats` catalog stores identifiers and bookability, not a competing geometric model. Retiring a seat preserves existing booking references.
+The development fixture contains five four-seat tables and twenty selectable places, including modeled banquette places. These are illustrative positions, not a measured or approved restaurant capacity. Banquette modules are visual geometry; the seats array alone defines the selectable inventory. No extra seats are inferred from the number of bench modules.
 
-## Time and database model
+`npm run layout:seed` validates identifiers, references, coordinates and capacity counts, then deterministically derives `supabase/seed.sql`. `npm run layout:check` and the unit tests detect drift. `db:start` and `db:reset` regenerate the file; only reset applies it to an existing local database. Catalog coordinates in Postgres are derived data, not an independent authoring source. Upserts preserve IDs and do not silently delete retired seats; inventory removal or reassignment requires an explicit migration that accounts for bookings.
 
-Store instants as `timestamptz`; interpret restaurant-local dates and opening hours in `Africa/Tunis`. Use nonempty, finite half-open intervals `[start, end)`, so adjacent reservations do not overlap. Postgres validates all intervals, seat eligibility, opening hours, booking limits, ownership, hold lifetimes, and state transitions.
+Do not apply this estimated seed as production inventory. Confirm measurements and replace the canonical coordinates before launch. Settings initially have `booking_enabled = false` and empty opening hours (closed), and no booking RPC is exposed.
 
-| Table | Purpose |
+## Tables and ownership
+
+| Table | Purpose and access |
 | --- | --- |
-| `seats` | Stable seat IDs derived from the layout and operational bookability. |
-| `reservations` | Authoritative interval claims with seat, owner, time range, and lifecycle state such as `held`, `confirmed`, `cancelled`, or `expired`. |
-| `holds` | Private hold metadata referencing exactly one provisional reservation, with owner and server-assigned `expires_at`. |
-| `seat_status` | Public-safe occupancy projection containing seat, interval, state, expiry where relevant, and a revision; no guest identity or contact details. |
+| `profiles` | ID references `auth.users.id`; name, nullable phone, user/admin role. Authenticated users can read and insert their own profile. Inserts can set only ID/name/phone and must result in role `user`. No self-promotion or general profile mutation is exposed. |
+| `restaurant_tables` | Stable ID, code, zone, shape, capacity and layout-derived X/Z/rotation. Public read; no API writes. |
+| `seats` | Stable ID, table ID, label and layout-derived world-space X/Z. Public read; no API writes. |
+| `settings` | Singleton with opening hours, slot minutes, hold seconds, cancellation hours, maximum party, enabled flag and restaurant timezone. Public configuration only; no API writes. |
+| `reservations` | User, table, seat, party size, finite half-open interval, confirmed/cancelled/no_show status, globally unique idempotency UUID, and creation time. Users can read only their own rows. |
+| `holds` | User, seat, finite half-open interval, server-assigned expiry and creation time. Users can read only their own rows. |
+| `seat_status` | Exactly seat ID, slot start, held/reserved state and update time. Anonymous and authenticated users can read it. No user, profile, reservation/hold ID, phone or contact details. |
+| `private.seat_claims` | Internal bridge between active reservation and hold intervals. An exclusive source reference identifies exactly one hold or confirmed reservation. No API access or Realtime publication. |
 
-Enable RLS on every application table. Guests can read permitted layout/catalog and public-safe status data; authenticated users can read only their own private bookings and holds. Revoke direct client mutation privileges and expose narrowly granted RPCs. Any future staff access requires explicit authorization policies.
+RLS is enabled on every application table, including the private bridge. Policies allow only explicitly permitted reads and own-profile creation. No INSERT/UPDATE/DELETE grants or policies on reservations, holds or occupancy exist for browser roles. Explicit revocations also remove default service-role direct-write grants; the service-role key must never enter the frontend. Database-owner migrations and trigger execution are privileged maintenance operations, not a public write API. Admin profile values do not automatically bypass privacy policies.
 
-## Preventing double booking
+## Shared tables and party semantics
 
-Use a GiST exclusion constraint on `reservations` combining equality on `seat_id` with overlap on a `tstzrange` interval. Use `btree_gist` for scalar equality. Apply the constraint to blocking states `held` and `confirmed`. A hold therefore creates a provisional reservation inside the same exclusion domain as confirmed bookings; separate tables alone cannot enforce cross-table non-overlap.
+The booking unit is **one physical seat**. `seat_id` is non-null; `party_size = 1` is enforced by a constraint. A composite foreign key guarantees that the supplied seat belongs to the supplied table. Two users may reserve different seats at the same table for overlapping intervals. Selecting one seat does not reserve the whole table, and `table_id` is context rather than a second blocking resource.
 
-Expiry must not be part of a constraint predicate based on `now()`: time passing does not update an index or row. Instead, database functions explicitly transition expired provisional reservations out of blocking states. Constraints also enforce valid bounds, required relationships, and unique request identifiers for retry safety.
+This matches the seat-picking walkthrough and avoids claiming that one seat represents an entire party. `max_party` is currently constrained to one. Whole-table bookings and parties larger than one are deliberately unsupported; adding them requires an explicit schema/API design for atomically claiming every required seat, group identity and idempotency. A null seat or a larger party-size number must never silently reserve an unspecified set of seats.
 
-All booking operations run in database transactions and acquire a lock on the relevant `seats` row before inspecting or changing claims. Lock multiple seats in stable ID order if group booking is introduced. This serializes create, confirm, release, cancellation, and expiry operations for a seat; the exclusion constraint remains the final overlap guard.
+Each reservation row has one globally unique idempotency UUID, as required by the schema. The future RPC must return an existing result only after checking the owner and original request inputs; uniqueness alone is not a safe retry API and must not disclose another user's booking.
 
-1. **Acquire a hold:** authenticate, lock the seat, obtain the current database wall-clock time after waiting for the lock, expire old claims, validate the requested interval and database-defined limits, insert the provisional reservation and its hold, and update `seat_status` in one transaction. A conflict returns a safe unavailable result.
-2. **Confirm:** lock the same seat, re-read the hold, and check ownership and `expires_at` against the current database wall clock. Transition the existing claim to `confirmed` and update the status projection atomically. An expired hold cannot confirm, even if its display has not refreshed.
-3. **Release or cancel:** lock, verify authorization and the database cancellation policy, transition the claim, and update the projection atomically.
-4. **Retry:** scope a unique idempotency key to the authenticated owner and operation. A repeated request returns the original outcome; reuse with different inputs is rejected.
+## Intervals, slots and settings
 
-Do not use a transaction-start timestamp for the final expiry decision after a lock wait. A competing hold or confirmation must re-evaluate time inside the locked section. The transaction either commits all claim/status changes or none of them.
+Persist instants as `timestamptz` and booking intervals as nonempty, finite `[start, end)` `tstzrange` values. Adjacent intervals do not overlap. The schema limits each interval to at most 24 hours to bound projection work and payload sizes; this is a technical ceiling, not an approved restaurant booking duration.
 
-## Expiry and live occupancy
+Both bounds must align to the UTC epoch-based grid defined by `settings.slot_minutes`. The provisional grid is 30 minutes, hold lifetime is 300 seconds, cancellation lead time is 24 hours, and maximum party is one. The latter policies and opening hours still require confirmation before RPC implementation. Opening hours will use ISO weekday keys `1` through `7`, each containing local-time start/end pairs; an absent day or empty array means closed. The stored restaurant timezone is `Africa/Tunis`.
 
-Database functions maintain `seat_status` transactionally. Publish only this public-safe table through Supabase Realtime Postgres Changes for live status delivery; private reservation and hold tables are not published to guests. This uses table change subscriptions rather than a separate application broadcast server.
+A booking spanning multiple slots produces one `seat_status` row for each slot. Therefore `(seat_id, period_start)` fully identifies one occupied fixed-duration interval even though the requested public projection contains no end timestamp. Missing rows mean no committed blocking claim for those slots, subject to snapshot freshness. Changing the slot grid requires an explicit migration; ordinary updates are rejected even when the database is empty, preventing grid changes racing with new claims.
 
-Clients subscribe to a bounded viewing window, buffer events while loading an authoritative snapshot, and reconcile by stable row identity and revision. Retain terminal state updates long enough for connected clients to observe them instead of depending on delete-event filtering. Re-fetch a bounded snapshot on reconnect, window changes, or suspected gaps. Realtime delivery is not a booking guarantee.
+A new hold always receives its creation and expiry timestamps from the database after acquiring the seat lock. Supplied expiry values cannot prolong it. Updates cannot extend a hold or edit an already expired one. User identity, source ID, creation timestamp and reservation idempotency key cannot be reassigned. Opening-hour enforcement, future-date eligibility, cancellation policy, enabled/approved-layout gating, and per-user abuse limits must be implemented in the next database RPC task before write privileges are exposed. They must never exist only in client code.
 
-Passing `expires_at` alone generates no Realtime event. Correctness therefore relies on lazy expiry inside every acquisition/confirmation path, not on a scheduler. Clients schedule a bounded availability refresh at relevant expiry times and treat elapsed holds as awaiting authoritative refresh. Avoid frequent polling. A later optional Supabase database cleanup schedule may retire stale rows if supported within the free plan; delayed cleanup must never permit a conflicting confirmation or prevent a new acquisition from expiring old claims.
+## Double-booking protection across both tables
 
-If Realtime disconnects, show that availability may be stale. If the database is unreachable, do not report a successful booking or assume a seat is free. Reconcile ambiguous mutation outcomes using idempotency keys.
+`btree_gist` supports the required GiST exclusion on reservations: equal `seat_id` plus overlapping `period`, restricted to `status = 'confirmed'`. Cancelled and no-show rows remain history and do not block inventory. Holds have a matching exclusion over all retained hold rows.
 
-## Security and configuration
+Do not put `expires_at > now()` in an exclusion predicate. A partial index cannot safely model time passing without row changes. Expired holds are physically removed by cleanup or lazily before a new write. Until removal, their constraint entries remain blocking. See [Postgres constraint semantics](https://www.postgresql.org/docs/18/ddl-constraints.html).
 
-Browser configuration contains only the Supabase URL and anon/publishable key. Authorization comes from authenticated sessions, RLS, grants, and database checks, not from hiding public keys. Privileged RPCs check `auth.uid()`, use a fixed safe search path and qualified object references, and have minimal execution grants. Enforce hold limits in the database to limit inventory abuse.
+The two exclusions alone do not prevent a reservation overlapping a hold, because they cover separate tables. `private.seat_claims` closes this gap: triggers insert every confirmed reservation and every retained hold into one common GiST exclusion domain. Its source references, uniqueness and exclusive-source check prevent detached or ambiguous claims. A conflicting source write fails atomically, rolling back source, private claim and public status together. The exclusion also detects cross-table races that a stale MVCC snapshot could miss; it is not merely an application-side availability check.
 
-Secrets belong only in ignored `.env` files. Never place `service_role` credentials or database passwords under `apps/web` or in `VITE_*` variables. `.env.example` documents placeholders only. Before a credential-dependent task, list the exact required values, their dashboard locations, and ignored destination files, then wait for confirmation. Git authentication happens through local sign-in, never through chat. The pre-commit gitleaks hook and CI history scan block detected secrets.
+Before booking mutations, triggers acquire the settings row in shared mode and affected seat rows in ascending ID order. They use the current database wall clock after waiting for the seat lock, then delete expired holds on that seat. Moving a claim locks both old and new seats. AFTER triggers update only the old/new claim's slot keys, not a full-seat snapshot rebuild, so adjacent concurrent changes cannot erase each other's status rows. Multi-seat maintenance transactions must use a consistent overall lock order; retry deadlocks/serialization failures as whole transactions rather than reporting success.
 
-## Free-tier operation and validation
+The future confirmation RPC must authenticate, take the same locks, re-read the owned hold, validate policy and current expiry, delete the hold, and insert its confirmed reservation in a single transaction. Even the same owner cannot insert a confirmed reservation over a live hold without that atomic conversion. On failure, rollback restores the hold and its occupancy. RPC implementation is intentionally deferred.
 
-Use free provider subdomains and no credit card, paid add-ons, or automatic top-ups. Free-tier operation has quotas and availability limits: Supabase may pause inactive projects, and service may stop when allowances are exhausted. Do not create artificial keep-alive traffic. Check current [Netlify limits](https://www.netlify.com/pricing/), [Supabase limits](https://supabase.com/pricing), and [GitHub Actions allowances](https://docs.github.com/en/actions/concepts/billing-and-usage) before deployment. Public repositories can use standard GitHub-hosted runners without runner-minute charges; avoid larger paid runners.
+## Expiry and Realtime
 
-Keep the initial compressed download below 3 MB, measured on an empty-cache first usable visit including all required assets. Prefer procedural geometry, instancing, small textures, system fonts, and deferred optional assets. Bound booking queries and Realtime subscriptions to the visible time window, avoid per-seat subscriptions, cache immutable static assets, and define retention for expired holds/status history. Limit builds to meaningful changes, cancel superseded CI jobs, keep artifacts short-lived, and avoid unnecessary deploy previews.
+`pg_cron` runs `private.expire_holds()` every minute. The function acquires the same locks, rechecks current time, and deletes expired holds; ordinary DELETE triggers remove private claims and public slot rows. Lazy expiry in the write trigger guarantees that a delayed cron job does not indefinitely prevent reuse. Cleanup is idempotent, and cron is not the final double-booking guard. A second daily job prunes only these jobs' run history after seven days to bound database storage. See [Supabase Cron](https://supabase.com/docs/guides/cron).
 
-Future validation includes Vitest for client behavior, Playwright for two-browser live occupancy, and pgTAP/SQL tests for RLS, grants, invalid intervals, expiry boundaries, rollback, and idempotency. Use independent database sessions to test concurrent acquisition and confirmation, including expiry while waiting for a lock. Assert that overlapping active claims can never both commit, while adjacent intervals can. Apply migrations against a fresh local Supabase database before any hosted migration.
+Only `public.seat_status` is added to `supabase_realtime`. Its primary key supports INSERT/UPDATE/DELETE identity. A held seat can remain visibly held for up to the cron interval plus scheduling delay; this minimal public schema does not publish an expiry timestamp. The booking RPC must always revalidate authoritative availability.
+
+Clients must subscribe before taking a bounded snapshot, buffer events while the snapshot loads, apply events in channel order, and re-fetch after reconnects or gaps. With RLS, Realtime DELETE payloads expose primary keys only, and DELETE events do not support the same row filtering guarantees as inserts/updates. Handle deletes by `(seat_id, period_start)` and ignore keys outside the displayed window. Do not depend on a deleted row's state or `updated_at`. The projection is deliberately PII-free even for delete events. See [Supabase Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes).
+
+If Realtime disconnects, label the display stale. If the database is unreachable, never report booking success or treat the missing connection as proof that seats are free. The public projection is advisory; database constraints decide whether a write can commit.
+
+## Security, operations and validation
+
+Privileged trigger/cleanup functions live in an unexposed private schema, have a fixed empty search path, qualify application objects, and revoke API-role execution. No public booking RPC is introduced here. Secrets remain only in ignored `.env` files; `.env.example` contains public placeholders. Before any future credential-dependent hosted task, list the exact values, their source and ignored destination, then wait for confirmation. Never ask for tokens in chat.
+
+SQL tests cover exclusions, adjacency, same-table sharing, interval validation, unique retries, cross-table conflicts, trigger updates/deletes, server expiry, cron registration, public projection shape, and RLS/grants. Independent Docker/psql sessions race reservation/reservation, hold/hold, hold/reservation, reservation/hold, and adjacent requests. Tests run against the local database with disposable users and no hosted credentials. They do not prove business behavior of RPCs that do not exist yet.
+
+Keep the initial compressed web download below 3 MB; reference photos and the unimported layout do not enter the current landing-page bundle. Use shared geometry/materials, bounded availability windows, no frequent polling and no artificial keep-alive traffic. Free projects can pause or hit quotas; accept reduced availability instead of enabling paid overages. Review [Netlify limits](https://www.netlify.com/pricing/), [Supabase limits](https://supabase.com/pricing), and [GitHub Actions allowances](https://docs.github.com/en/actions/concepts/billing-and-usage) before deployment. No production deployment or hosted migration is performed by this task.

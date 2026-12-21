@@ -2,7 +2,7 @@
 
 A planned 3D seat reservation experience for L'Aromate in Sousse, Tunisia, with live occupancy and database-enforced prevention of double booking.
 
-The repository contains a web scaffold, local Supabase configuration, tests, and CI. The landing page does not connect to services. Restaurant geometry, authentication, and booking logic are not implemented yet.
+The repository contains a web scaffold, a database schema with occupancy constraints and RLS, an estimated layout seed, tests, and CI. The landing page does not connect to services. Authentication UI, booking RPCs, and the rendered walkthrough are not implemented yet.
 
 - [Project rules](AGENTS.md)
 - [Architecture](docs/architecture.md)
@@ -42,7 +42,9 @@ npm run db:stop
 
 `db:start` is `supabase start` through the local CLI. The first start downloads Docker images and can take several minutes. Studio is available at http://127.0.0.1:54323. `db:reset` recreates only this project's local database and applies migrations and `seed.sql`; it deletes local data. Do not use it against valuable development data. `db:stop` preserves local data. No remote project login is needed. Do not expose the development stack to the public internet.
 
-There are no application tables or seat seeds yet. A database smoke test checks the supported Postgres version and guards against public tables without RLS; booking policies and concurrency tests belong with their future migrations. Keep Docker services stopped when not developing.
+Reset installs profiles, table/seat inventory, settings, reservations, holds, public occupancy, and the private cross-table exclusion bridge. It seeds five estimated tables and twenty seats from `packages/layout/restaurant-layout.json`. This is a local fixture, not approved production inventory; opening hours are empty and booking is disabled. A single reservation claims one seat only. Writes remain unavailable to API clients until the next RPC task.
+
+`npm run layout:seed` regenerates the SQL seed; `npm run layout:check` detects drift. Database tests include SQL constraints/RLS/expiry checks and real two-session concurrency tests through local Docker/psql. The latter use temporary test users and clean their records up. The cron job removes expired holds every minute, with trigger-based status updates and lazy cleanup during writes. Keep Docker services stopped when not developing.
 
 ## Configuration and checks
 
@@ -65,4 +67,4 @@ GitHub Actions runs lint, typecheck, unit tests, a production build/budget check
 
 `netlify.toml` builds from the repository root with `npm run build` and publishes `apps/web/dist`, with an SPA fallback and security headers. Connect the repository to Netlify Free only in an authorized deployment task. The CSP allows the planned Supabase/Turnstile origins; narrow the Supabase wildcard to the selected project at integration time. No deployment is performed by this scaffold.
 
-Next, only after authorization: agree the geometry and booking policies, then implement the layout or database migrations. `packages/layout/restaurant-layout.json` remains the future sole geometry source; no unapproved seat inventory has been created.
+Next, only after authorization: implement the database booking RPCs with authentication, policy checks, hold conversion and idempotent retries. Confirm opening hours, slot/cancellation policies and actual inventory before enabling production bookings. The current JSON and seed remain explicitly estimated development fixtures.

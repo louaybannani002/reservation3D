@@ -19,12 +19,14 @@
     "preview": "npm run preview --workspace @laromate/web",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "npm run typecheck --workspace @laromate/web",
-    "test": "npm run test --workspace @laromate/web",
+    "test": "node --test scripts/*.test.mjs && npm run test --workspace @laromate/web",
     "test:e2e": "npm run test:e2e --workspace @laromate/web",
-    "db:start": "supabase start",
+    "layout:seed": "node scripts/generate-seed.mjs",
+    "layout:check": "node scripts/generate-seed.mjs --check",
+    "db:start": "npm run layout:seed && supabase start",
     "db:stop": "supabase stop",
-    "db:reset": "supabase db reset --local",
-    "db:test": "supabase test db",
+    "db:reset": "npm run layout:seed && supabase db reset --local",
+    "db:test": "supabase test db && node --test supabase/tests/concurrency.mjs",
     "hooks:install": "git config --local core.hooksPath .githooks"
   },
   "devDependencies": {

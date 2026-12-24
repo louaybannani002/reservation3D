@@ -432,5 +432,270 @@
     "Five illustrative four-seat tables; single-seat booking only. Seat coordinates are world-space centers.",
     "Banquettes are visual modules. A seat record marks each selectable place, including the modeled bench places.",
     "Table width follows local X and depth local Z. Rotation is right-handed around Y. Bar length follows local Z."
-  ]
+  ],
+  "components": {
+    "status": "ESTIMATED",
+    "detail": {
+      "radialSegments": 16,
+      "curveSegments": 24,
+      "roundedSegments": 2
+    },
+    "materials": {
+      "upholstery": {
+        "color": "#D8D0BE",
+        "roughness": 0.78
+      },
+      "wood": {
+        "color": "#44372B",
+        "roughness": 0.42
+      },
+      "table": {
+        "color": "#454740",
+        "roughness": 0.2
+      },
+      "black": {
+        "color": "#20221F",
+        "roughness": 0.36
+      },
+      "mat": {
+        "color": "#30352E",
+        "roughness": 0.88
+      },
+      "bench": {
+        "color": "#89958A",
+        "roughness": 0.84
+      },
+      "cream": {
+        "color": "#D6D0BB",
+        "roughness": 0.53
+      },
+      "copper": {
+        "color": "#B78370",
+        "roughness": 0.3,
+        "metalness": 0.9
+      },
+      "frost": {
+        "color": "#DFE3D8",
+        "roughness": 0.32,
+        "transparent": true,
+        "opacity": 0.55,
+        "depthWrite": false
+      },
+      "glass": {
+        "color": "#ECF1EB",
+        "roughness": 0.08,
+        "transparent": true,
+        "opacity": 0.22,
+        "depthWrite": false
+      },
+      "counter": {
+        "color": "#E5E3D8",
+        "roughness": 0.24
+      },
+      "barFront": {
+        "color": "#B2B3A3",
+        "roughness": 0.6
+      },
+      "teal": {
+        "color": "#203C39",
+        "roughness": 0.48
+      },
+      "stone": {
+        "color": "#C2AE8A",
+        "roughness": 0.68
+      },
+      "gold": {
+        "color": "#C5A052",
+        "roughness": 0.28,
+        "metalness": 0.9
+      },
+      "bronze": {
+        "color": "#514737",
+        "roughness": 0.52
+      },
+      "led": {
+        "color": "#FFE0AD",
+        "emissive": "#FFCF85",
+        "emissiveIntensity": 2.5
+      },
+      "tuft": {
+        "color": "#C7BEAC",
+        "roughness": 0.85
+      },
+      "mobileFrost": {
+        "color": "#DFE3D8",
+        "roughness": 0.65
+      }
+    },
+    "chair": {
+      "width": 0.56,
+      "depth": 0.59,
+      "height": 0.82,
+      "seatHeight": 0.46,
+      "seatWidth": 0.48,
+      "seatDepth": 0.45,
+      "seatThickness": 0.08,
+      "backHeight": 0.24,
+      "backThickness": 0.06,
+      "legSection": 0.04,
+      "legInset": 0.075,
+      "legSplay": 0.07,
+      "supportWidth": 0.035,
+      "tuftRadius": 0.012,
+      "tuftAngles": [
+        0.52,
+        1.05,
+        1.57,
+        2.09,
+        2.62
+      ]
+    },
+    "table": {
+      "topThickness": 0.03,
+      "cornerRadius": 0.05,
+      "stem": 0.07,
+      "baseWidth": 0.65,
+      "baseDepth": 0.45,
+      "baseHeight": 0.035,
+      "matWidth": 0.42,
+      "matDepth": 0.3,
+      "matThickness": 0.003,
+      "edgeInset": 0.025,
+      "holderWidth": 0.12,
+      "holderDepth": 0.08,
+      "holderHeight": 0.16,
+      "glassRadius": 0.028,
+      "glassHeight": 0.08,
+      "glassWall": 0.003,
+      "variants": [
+        {
+          "capacity": 2,
+          "width": 0.75,
+          "depth": 0.75,
+          "height": 0.75
+        },
+        {
+          "capacity": 4,
+          "width": 1.2,
+          "depth": 0.75,
+          "height": 0.75
+        },
+        {
+          "capacity": 6,
+          "width": 1.8,
+          "depth": 0.75,
+          "height": 0.75
+        }
+      ]
+    },
+    "banquette": {
+      "seatHeight": 0.46,
+      "seatThickness": 0.13,
+      "backThickness": 0.12,
+      "plinthHeight": 0.1,
+      "seam": 0.012
+    },
+    "divider": {
+      "frame": 0.035,
+      "rail": 0.02,
+      "bottom": 0.15,
+      "outerCrown": 2,
+      "centerCrown": 2.35,
+      "ringDiameter": 0.36,
+      "ringCenter": 2.24,
+      "glassThickness": 0.008,
+      "ribPitch": 0.012,
+      "ribRadius": 0.002,
+      "mobileRibStride": 4
+    },
+    "bar": {
+      "topThickness": 0.06,
+      "overhang": 0.06,
+      "plinth": 0.1,
+      "ribPitch": 0.025,
+      "ribRadius": 0.009,
+      "samples": 64,
+      "staffPassage": 0.9,
+      "shelfDepth": 0.3,
+      "shelfHeight": 2.4,
+      "shelfThickness": 0.04,
+      "shelfLevels": [
+        0.65,
+        1.2,
+        1.75,
+        2.35
+      ],
+      "shelfBays": 5,
+      "pendantCount": 6,
+      "pendantHeight": 2.15,
+      "pendantRadius": 0.105,
+      "wireRadius": 0.003,
+      "ceilingHeight": 2.83,
+      "oven": {
+        "width": 1.3,
+        "depth": 1.1,
+        "height": 1.3,
+        "mouthWidth": 0.6,
+        "mouthHeight": 0.35,
+        "z": -2.3,
+        "hearthHeight": 0.08,
+        "baseHeight": 1.05,
+        "mouthInset": 0.04
+      }
+    },
+    "entrance": {
+      "width": 5.5,
+      "height": 3.8,
+      "stoneThickness": 0.03,
+      "canopyDepth": 1.1,
+      "fasciaHeight": 0.65,
+      "doorOffset": -1.15,
+      "frame": 0.045,
+      "frameDepth": 0.06,
+      "glassThickness": 0.01,
+      "openAngle": 1.35,
+      "animationSpeed": 5,
+      "steps": 3,
+      "rise": 0.16,
+      "tread": 0.38,
+      "stepWidth": 3.2,
+      "landingDepth": 1.1,
+      "nosing": 0.025,
+      "ledHeight": 0.015,
+      "ledInset": 0.025,
+      "leafStrip": 0.45,
+      "leafTextureSize": 128,
+      "leafRows": 3,
+      "leafColumns": 2,
+      "sign": "L'AROMATE",
+      "signWidth": 4.5,
+      "signHeight": 0.45,
+      "signTextureWidth": 1024,
+      "signTextureHeight": 128,
+      "signOffset": 0.025,
+      "animationEpsilon": 0.0005,
+      "stoneRepeatX": 2,
+      "stoneRepeatY": 3
+    },
+    "gallery": {
+      "camera": [
+        5,
+        3.8,
+        7
+      ],
+      "fov": 45,
+      "near": 0.05,
+      "far": 60,
+      "minDistance": 1,
+      "maxDistance": 18,
+      "background": "#909A96",
+      "lightPosition": [
+        4,
+        8,
+        5
+      ],
+      "lightIntensity": 1.5,
+      "fit": 1.5
+    }
+  }
 }

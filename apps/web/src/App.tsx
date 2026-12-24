@@ -5,11 +5,13 @@ import Login from './auth/Login'
 import AvailabilityView from './AvailabilityView'
 
 const Scene = lazy(() => import('./scene/Scene'))
+const Gallery = lazy(() => import('./3d/Gallery'))
 
 export default function App() {
   const auth = useSession(supabase)
   const [signOutError, setSignOutError] = useState('')
   const protectedRoute = ['/reservations', '/auth/callback', '/login'].includes(window.location.pathname)
+  if (window.location.pathname === '/dev/gallery') return <Suspense fallback={<p role="status">Loading gallery…</p>}><Gallery /></Suspense>
   async function signOut() {
     setSignOutError('')
     try {

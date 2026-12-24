@@ -13,7 +13,7 @@ function Downlight({ x, z, mode }: { x: number; z: number; mode: LightingMode })
       angle={f.lighting.spots.angle} penumbra={f.lighting.spots.penumbra} distance={f.lighting.spots.distance} decay={2} />
   </>
 }
-export default function Lighting({ mode }: { mode: LightingMode }) {
+export default function Lighting({ mode, fixtures = true }: { mode: LightingMode; fixtures?: boolean }) {
   const reflection = useMemo(() => {
     const canvas = document.createElement('canvas')
     canvas.width = f.floor.textureSize
@@ -43,7 +43,7 @@ export default function Lighting({ mode }: { mode: LightingMode }) {
     <directionalLight position={tuple(f.lighting.daylight.position)} target={target} color={f.lighting.daylight.color} intensity={f.lighting.daylight[mode]}
       castShadow shadow-autoUpdate={false} shadow-needsUpdate shadow-mapSize={[f.render.shadowMapSize, f.render.shadowMapSize]} shadow-camera-left={-extent / 2} shadow-camera-right={extent / 2}
       shadow-camera-top={extent / 2} shadow-camera-bottom={-extent / 2} shadow-camera-far={f.view.far} shadow-normalBias={0.025} />
-    {groups.map(({ x, z }, index) => <group key={index}>
+    {fixtures && groups.map(({ x, z }, index) => <group key={index}>
       {[-1, 1].map((sign) => <group key={sign} position={[x + sign * spots.pairSpacing / 2, ceilingY - spots.trimDepth / 2, z]}>
         <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -spots.trimDepth / 2, 0]}><ringGeometry args={[spots.radius, spots.trimRadius, 16]} /><meshStandardMaterial {...f.materials.frame} /></mesh>
         <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -spots.trimDepth / 2, 0]}>
@@ -52,7 +52,7 @@ export default function Lighting({ mode }: { mode: LightingMode }) {
       </group>)}
       {spots.activeGroups.includes(index) && <Downlight x={x} z={z} mode={mode} />}
     </group>)}
-    {pendants.stationsZ.map((z, index) => {
+    {fixtures && pendants.stationsZ.map((z, index) => {
       const length = ceilingY - pendants.centerY
       return <group key={index}>
         <mesh position={[pendants.x, pendants.centerY + length / 2, z]}><cylinderGeometry args={[pendants.wireRadius, pendants.wireRadius, length, 6]} /><meshStandardMaterial {...f.materials.frame} /></mesh>

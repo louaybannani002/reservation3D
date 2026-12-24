@@ -1,8 +1,10 @@
 import { useEffect, useMemo } from 'react'
 import { BufferGeometry, DoubleSide, Float32BufferAttribute } from 'three'
-import { ceilingShapes, ceilingY, columnShape, coveCurve, foundation as f, layout, wallPieces } from './layout'
+import { ceilingShapes, ceilingY, coveCurve, foundation as f, layout, wallPieces } from './layout'
 import type { LightingMode } from './layout'
 import { travertineTextures } from './travertine'
+import FlutedColumn from '../3d/FlutedColumn'
+import Entrance from '../3d/Entrance'
 
 function Floor() {
   const textures = useMemo(() => travertineTextures(), [])
@@ -60,24 +62,6 @@ function Ceiling({ mode }: { mode: LightingMode }) {
   </group>
 }
 
-function Column({ column }: { column: typeof layout.columns[number] }) {
-  const shapes = useMemo(() => {
-    const offset = 2 * (f.column.ribDepth + f.column.bandClearance)
-    return { fluted: columnShape(column.width, column.depth, true), plain: columnShape(column.width + offset, column.depth + offset, false) }
-  }, [column.width, column.depth])
-  const profile = f.column
-  return <group position={[column.x, 0, column.z]} rotation={[0, column.rotation, 0]}>
-    <mesh rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow>
-      <extrudeGeometry args={[shapes.fluted, { depth: column.height, bevelEnabled: false }]} />
-      <meshStandardMaterial {...f.materials.column} />
-    </mesh>
-    {[{ y: Math.min(column.height, ceilingY) - profile.topBandHeight, height: profile.topBandHeight }, { y: profile.lowerBandCenter - profile.lowerBandHeight / 2, height: profile.lowerBandHeight }].map((band, index) => <mesh key={index} position={[0, band.y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-      <extrudeGeometry args={[shapes.plain, { depth: band.height, bevelEnabled: false }]} />
-      <meshStandardMaterial {...f.materials.copper} />
-    </mesh>)}
-  </group>
-}
-
 export default function Building({ mode }: { mode: LightingMode }) {
   const walls = useMemo(() => wallPieces(), [])
   return <group name="restaurant-shell">
@@ -85,8 +69,8 @@ export default function Building({ mode }: { mode: LightingMode }) {
     {walls.map((wall) => <mesh key={wall.id} name={wall.id} position={wall.position} castShadow receiveShadow>
       <boxGeometry args={wall.size} /><meshStandardMaterial {...f.materials.wall} />
     </mesh>)}
-    <group position={[layout.door.x, layout.door.height / 2, layout.door.z]} rotation={[0, layout.door.rotation, 0]}>
-      <Glazing width={layout.door.width} height={layout.door.height} divisions={[0, f.glazing.doorLeafWidth, layout.door.width]} />
+    <group position={[layout.door.x, 0, layout.door.z]} rotation={[0, layout.door.rotation, 0]}>
+      <Entrance spec={layout.door} facade={false} />
     </group>
     {f.windows.map((window) => {
       const width = window.end - window.start
@@ -95,7 +79,7 @@ export default function Building({ mode }: { mode: LightingMode }) {
         <Glazing width={width} height={window.height} divisions={Array.from({ length: bays + 1 }, (_, i) => i * width / bays)} />
       </group>
     })}
-    {layout.columns.map((column) => <Column key={column.id} column={column} />)}
+    {layout.columns.map((column) => <group key={column.id} position={[column.x, 0, column.z]} rotation={[0, column.rotation, 0]}><FlutedColumn spec={column} top={Math.min(column.height, ceilingY)} /></group>)}
     <Ceiling mode={mode} />
   </group>
 }

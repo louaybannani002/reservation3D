@@ -1,0 +1,6 @@
+export { Chair, DiningTable, Banquette, FurnitureInstances } from './Furniture'
+export { default as DividerScreen } from './DividerScreen'
+export { default as FlutedColumn } from './FlutedColumn'
+export { default as Bar } from './Bar'
+export { default as Entrance } from './Entrance'
+export { ModelResources } from './ModelResources'

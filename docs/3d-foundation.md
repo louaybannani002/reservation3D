@@ -10,7 +10,7 @@ The room is 8.40 × 14.00 m with a 2.95 m upper ceiling. The main ceiling sits o
 
 Walls are divided around the entry and window opening, rather than placing glass over solid walls. The door prototype has one nominal operable leaf and a fixed sidelight; it is static. Fluted capsule columns and trim also derive from JSON. Geometry code contains construction algorithms and tessellation choices, not independently authored room coordinates. Update the JSON when measurements become available. All dimensions and placements remain **ESTIMATED**, with production approval still false.
 
-This task implements the architectural shell and fixture prototypes. Furniture, bar modeling, exterior steps/facade, seat picking and first-person navigation are not implemented here. The pendant positions indicate the future bar zone. The dark window view is a simplified background, not an inferred exterior environment.
+The foundation implements the architectural shell and fixture prototypes. Reusable furnishings, bar modeling and a gallery of the exterior steps/facade are now described in [parametric components](3d-components.md). Seat picking and first-person navigation remain future work. The existing fixtures light the bar zone. The dark window view is a simplified background, not an inferred exterior environment.
 
 ## Materials and light
 
@@ -35,4 +35,4 @@ No GLB, downloaded texture, external font, HDR file or other network asset is us
 
 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e`. Geometry tests verify openings, finite profiles, a closed in-bounds LED loop and the triangulated recess. The unchanged canonical seat seed is checked by existing tests. Chromium tests render the scene, exercise both lighting presets, verify the DPR clamp and lower draw count in low-power mode, reset the view, and simulate WebGL failure. Local screenshots are written under ignored `apps/web/test-results` for visual review. Automated browser FPS is not a claim about performance on a user's GPU.
 
-No cloud migration, credentials, service configuration or deployment is required by this change. Further furnishing and interactive booking work requires a separate instruction.
+No cloud migration, credentials, service configuration or deployment is required by this change. Interactive booking work requires a separate instruction.

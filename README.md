@@ -2,13 +2,14 @@
 
 A planned 3D seat reservation experience for L'Aromate in Sousse, Tunisia, with live occupancy and database-enforced prevention of double booking.
 
-The repository contains a procedural 3D architectural preview, email sign-in, session-protected seat availability, a typed Supabase API layer, Realtime synchronization, database constraints and RLS, booking RPCs, an estimated layout seed, tests, and CI. Furniture, seat picking and booking controls are not implemented yet.
+The repository contains a procedural furnished 3D preview, email sign-in, session-protected seat availability, a typed Supabase API layer, Realtime synchronization, database constraints and RLS, booking RPCs, an estimated layout seed, tests, and CI. Reusable furniture and an isolated component gallery are available; seat picking and booking controls are not implemented yet.
 
 - [Project rules](AGENTS.md)
 - [Architecture](docs/architecture.md)
 - [Booking RPC contract](docs/rpc-api.md)
 - [Auth, Realtime, and cloud migration setup](docs/cloud-setup.md)
 - [3D foundation and performance controls](docs/3d-foundation.md)
+- [Parametric components and gallery](docs/3d-components.md)
 - [Photographic design specification](docs/design-spec.md) and [reference photos](reference/)
 
 The stack is Vite, React, strict TypeScript, React Three Fiber/drei, Tailwind, and Supabase. The 3D preview is lazy-loaded at `/walkthrough`; it uses the canonical layout and procedural materials without downloaded assets. Hosting uses only Netlify Free, Supabase Free, and GitHub Actions within free allowances, without a credit card.
@@ -30,7 +31,7 @@ Use your globally configured Git email if present; otherwise choose your own ema
 
 On Windows, the hook also accepts a repository-local installation at `.tools/gitleaks/gitleaks.exe` (ignored by Git). Verify release downloads against the official checksum file before using them.
 
-Open http://127.0.0.1:5173 or http://127.0.0.1:5173/walkthrough for the 3D preview. Stop the web server with Ctrl+C. No credentials or `.env` file are required for the landing page or architectural preview. The preview offers daylight/evening, low-power mode, and an FPS/draw-call debug overlay.
+Open http://127.0.0.1:5173 or http://127.0.0.1:5173/walkthrough for the 3D preview, or http://127.0.0.1:5173/dev/gallery for isolated components. Stop the web server with Ctrl+C. No credentials or `.env` file are required for the landing page or architectural preview. The preview offers daylight/evening, low-power mode, and an FPS/draw-call debug overlay.
 
 ## Local database
 
@@ -72,4 +73,4 @@ GitHub Actions runs lint, typecheck, unit tests, a production build/budget check
 
 `netlify.toml` builds from the repository root with `npm run build` and publishes `apps/web/dist`, with an SPA fallback and security headers. Connect the repository to Netlify Free only in an authorized deployment task. The CSP allows the planned Supabase/Turnstile origins; narrow the Supabase wildcard to the selected project at integration time. No deployment is performed by this scaffold.
 
-Next, only after authorization: furnish the architectural preview and add interactive seat selection. The reviewed cloud migrations and Auth redirects/templates still await confirmation. Confirm opening hours, slot/cancellation policies and actual inventory before enabling production bookings. The current JSON and seed remain explicitly estimated development fixtures.
+Next, only after authorization: review the estimated components and add interactive seat selection. The reviewed cloud migrations and Auth redirects/templates still await confirmation. Confirm opening hours, slot/cancellation policies and actual inventory before enabling production bookings. The current JSON and seed remain explicitly estimated development fixtures.

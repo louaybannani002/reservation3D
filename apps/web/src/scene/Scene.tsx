@@ -9,6 +9,8 @@ import Navigation from './Navigation'
 import RenderPipeline from './RenderPipeline'
 import type { Metrics } from './RenderPipeline'
 import DebugOverlay from './DebugOverlay'
+import { ModelResources } from '../3d/ModelResources'
+import Furnishings from '../3d/Furnishings'
 
 const Building = lazy(() => import('./Building'))
 class SceneBoundary extends Component<{ children: ReactNode; onFailure: () => void }, { failed: boolean }> {
@@ -35,7 +37,7 @@ function ContextMonitor({ onLost }: { onLost: () => void }) {
 
 export default function Scene() {
   const [mode, setMode] = useState<LightingMode>('day')
-  const [low, setLow] = useState(false)
+  const [low, setLow] = useState(() => window.matchMedia('(max-width: 767px), (pointer: coarse)').matches)
   const [debug, setDebug] = useState(import.meta.env.DEV || new URLSearchParams(window.location.search).get('debug') === '1')
   const [ready, setReady] = useState(false)
   const [lost, setLost] = useState(false)
@@ -74,7 +76,7 @@ export default function Scene() {
           <ContextMonitor onLost={onLost} />
           <color attach="background" args={[f.lighting.background[mode]]} />
           <Suspense fallback={null}>
-            <Building mode={mode} /><Lighting mode={mode} /><Navigation resetVersion={resetVersion} />
+            <ModelResources><Building mode={mode} /><Furnishings mobile={low} /></ModelResources><Lighting mode={mode} /><Navigation resetVersion={resetVersion} />
             <RenderPipeline low={low} metrics={metrics} onReady={onReady} />
           </Suspense>
         </Canvas>
@@ -83,7 +85,7 @@ export default function Scene() {
       {lost && <div role="alert" className="absolute inset-0 grid place-content-center gap-3 bg-stone-100 p-8 text-center"><p>The graphics connection was interrupted.</p><button className="rounded border p-2" onClick={() => { setLost(false); setReady(false); setViewKey((value) => value + 1) }}>Reload 3D view</button></div>}
       {debug && <DebugOverlay metrics={metrics} />}
       <div className="pointer-events-none absolute bottom-4 left-4 max-w-64 rounded-lg bg-white/90 px-4 py-3 text-xs leading-5 shadow-sm">
-        <p>Drag to look around · scroll to move closer</p><p>Two fingers to pan on touch screens</p><p className="mt-1 text-stone-600">Estimated architectural preview. Furnishing and seat selection are coming next.</p>
+        <p>Drag to look around · scroll to move closer</p><p>Two fingers to pan on touch screens</p><p className="mt-1 text-stone-600">Estimated furnished preview. Seat selection is coming next.</p>
       </div>
     </div>
   </main>

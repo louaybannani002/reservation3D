@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { useSession } from './auth/useSession'
 import Login from './auth/Login'
 import AvailabilityView from './AvailabilityView'
+
+const Scene = lazy(() => import('./scene/Scene'))
 
 export default function App() {
   const auth = useSession(supabase)
@@ -15,6 +17,7 @@ export default function App() {
       if (result?.error) setSignOutError('Could not sign out. Please try again.')
     } catch { setSignOutError('Could not sign out. Please try again.') }
   }
+  if (window.location.pathname === '/walkthrough') return <Suspense fallback={<main role="status" className="grid min-h-screen place-content-center bg-stone-100">Loading the restaurant…</main>}><Scene /></Suspense>
   return (
     <main className="grid min-h-screen place-items-center bg-stone-100 px-6 text-stone-900">
       <section aria-labelledby="welcome-title" className="max-w-xl border-t-4 border-teal-900 py-12">
@@ -25,6 +28,7 @@ export default function App() {
           Our restaurant walkthrough and online seat reservations are coming soon.
         </p>
         {!protectedRoute && <a className="mt-6 inline-block underline" href="/reservations">View seat availability</a>}
+        {!protectedRoute && <a className="ml-4 mt-6 inline-block underline" href="/walkthrough">Explore the 3D preview</a>}
         {protectedRoute && !supabase && <p className="mt-6" role="status">Online sign-in is not available yet.</p>}
         {protectedRoute && supabase && (auth.loading ? <p role="status">Checking your session…</p> : auth.session ? <>
           <button className="mt-6 rounded border p-2" onClick={() => { void signOut() }}>Sign out</button>

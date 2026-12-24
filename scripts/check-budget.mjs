@@ -7,9 +7,14 @@ async function compressedBytes(directory) {
   let total = 0
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name)
-    total += entry.isDirectory()
-      ? await compressedBytes(path)
-      : gzipSync(await readFile(path)).byteLength
+    if (entry.isDirectory()) total += await compressedBytes(path)
+    else {
+      const content = await readFile(path)
+      if (/\.(png|jpe?g|webp|avif|gif|ktx2?|hdr|exr)$/i.test(entry.name) && content.byteLength >= 150_000) {
+        throw new Error(`Texture exceeds the 150 KB limit: ${entry.name}`)
+      }
+      total += gzipSync(content).byteLength
+    }
   }
   return total
 }

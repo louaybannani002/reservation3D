@@ -16,6 +16,44 @@
     "depth": 14,
     "height": 2.95
   },
+  "foundation": {
+    "status": "ESTIMATED",
+    "floor": { "thickness": 0.12, "tileWidth": 0.6, "tileLength": 1.2, "joint": 0.003, "bumpScale": 0.00035, "textureSize": 256, "seed": 31 },
+    "walls": { "thickness": 0.18 },
+    "glazing": { "frameWidth": 0.045, "frameDepth": 0.06, "glassThickness": 0.01, "doorLeafWidth": 1 },
+    "windows": [
+      { "id": "window-right", "wall": "right", "start": 1, "end": 5.5, "sill": 0.25, "height": 2.45, "bayWidth": 1.2 }
+    ],
+    "ceiling": {
+      "drop": 0.12, "panelThickness": 0.08, "coveLip": 0.08, "ledInset": 0.1, "ledRise": 0.025, "ledRadius": 0.012,
+      "segments": 128, "tubeSides": 6,
+      "outline": [[1.2,-3.2],[1.6,-2.1],[4.3,-2],[6.6,-2.2],[7.2,-3.3],[7.2,-10.7],[6.6,-11.8],[4.3,-12],[1.7,-11.8],[1.2,-10.7]]
+    },
+    "column": { "ribPitch": 0.025, "ribDepth": 0.008, "bandClearance": 0.002, "samplesPerRib": 4, "topBandHeight": 0.1, "lowerBandHeight": 0.07, "lowerBandCenter": 0.75 },
+    "fixtures": {
+      "spots": { "rowsX": [2.1,5.4], "stationsZ": [-2.8,-5,-7.2,-9.4,-11.6], "pairSpacing": 0.18, "radius": 0.035, "trimRadius": 0.05, "trimDepth": 0.012, "activeGroups": [0,4,6,8] },
+      "pendants": { "x": 6.4, "stationsZ": [-6.5,-7.6,-8.7,-9.8,-10.9,-12], "centerY": 2.15, "radius": 0.105, "wireRadius": 0.003, "activeIndices": [1,4] }
+    },
+    "materials": {
+      "floor": { "color": "#CFC8B6", "roughness": 0.48, "metalness": 0 },
+      "wall": { "color": "#DDD8C9", "roughness": 0.86, "metalness": 0 },
+      "ceiling": { "color": "#F0EEE5", "roughness": 0.9, "metalness": 0 },
+      "column": { "color": "#D6D0BB", "roughness": 0.53, "metalness": 0 },
+      "copper": { "color": "#B78370", "roughness": 0.3, "metalness": 0.9 },
+      "frame": { "color": "#242723", "roughness": 0.38, "metalness": 0 },
+      "glass": { "color": "#ECF1EB", "roughness": 0.08, "metalness": 0, "opacity": 0.18 }
+    },
+    "lighting": {
+      "ambient": { "temperatureK": 6000, "sky": "#E1EBF3", "ground": "#DDDCD5", "day": 1.15, "evening": 0.55, "environmentDay": 0.75, "environmentEvening": 0.5 },
+      "daylight": { "temperatureK": 6000, "color": "#FFF4DF", "position": [11,7,-0.5], "target": [2,0,-7], "day": 3.2, "evening": 0.3, "shadowExtent": 15 },
+      "cove": { "temperatureK": 2900, "color": "#FFDCAD", "dayEmission": 2.2, "eveningEmission": 4 },
+      "spots": { "temperatureK": 3200, "color": "#FFE2BB", "dayIntensity": 14, "eveningIntensity": 28, "angle": 0.9, "penumbra": 0.65, "distance": 8, "emission": 3 },
+      "pendants": { "temperatureK": 2800, "color": "#FFE0AD", "dayIntensity": 4, "eveningIntensity": 8, "distance": 4, "emission": 3 },
+      "background": { "day": "#BECFD4", "evening": "#242F37" }
+    },
+    "view": { "position": [4.2,1.65,-0.8], "target": [4.2,1.55,-7], "fov": 72, "near": 0.08, "far": 60, "margin": 0.22, "minEyeHeight": 0.6, "minDistance": 0.4, "maxDistance": 12, "minPolarAngle": 0.35, "maxPolarAngle": 2.6 },
+    "render": { "dpr": [1,1.5], "shadowMapSize": 1024, "exposure": 1.05, "bloom": { "strength": 0.12, "radius": 0.35, "threshold": 1.4 } }
+  },
   "tables": [
     {
       "id": "10000000-0000-4000-8000-000000000001",
